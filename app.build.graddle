@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS</title>
+<style>
+html,body{height:100%;margin:0;background:#04101c;color:#7fe9ff;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 16px;box-sizing:border-box;text-align:center}
+h1{letter-spacing:.5em;font-weight:300;margin:0}
+svg{width:230px;height:230px;filter:drop-shadow(0 0 14px #19d3ff)}
+.spin{transform-origin:100px 100px;animation:s 8s linear infinite}.on .spin{animation-duration:1.5s}
+@keyframes s{to{transform:rotate(360deg)}}
+#q{min-height:3em;font-style:italic;color:#3a7f96;max-width:340px}#t{min-height:3em;max-width:340px}
+button{background:none;border:2px solid #7fe9ff;color:#7fe9ff;border-radius:40px;padding:14px 36px;font-size:18px;letter-spacing:.2em}
+</style></head><body>
+<h1>JARVIS</h1>
+<svg id="r" viewBox="0 0 200 200" fill="none" stroke="#7fe9ff"><circle cx="100" cy="100" r="92" stroke-width="3"/><g class="spin"><circle cx="100" cy="100" r="76" stroke-width="6" stroke-dasharray="28 12"/></g><circle cx="100" cy="100" r="52" stroke-width="2"/><polygon points="100,62 133,81 133,119 100,138 67,119 67,81" stroke-width="3"/><circle cx="100" cy="100" r="16" fill="#7fe9ff"/></svg>
+<div id="q"></div><div id="t">Hello, I am Jarvis.</div>
+<button id="b">SPEAK</button>
+<script>
+const $=id=>document.getElementById(id);
+const quotes=["I am Iron Man.","At your service, sir.","Sometimes you gotta run before you can walk."];let qi=0;
+setInterval(()=>$("q").textContent="“"+quotes[qi++%3]+"”",4000);$("q").textContent="“"+quotes[0]+"”";
+let hist=[],facts=[];try{hist=JSON.parse(localStorage.getItem("jh")||"[]");facts=JSON.parse(localStorage.getItem("jf")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("jh",JSON.stringify(hist.slice(-12)));localStorage.setItem("jf",JSON.stringify(facts.slice(-30)))}catch(e){}};
+async function say(x){$("t").textContent=x;
+try{const r=await fetch("/api/speak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:x})});
+if(!r.ok)throw 0;const a=new Audio(URL.createObjectURL(await r.blob()));a.play();return}catch(e){}
+const u=new SpeechSynthesisUtterance(x);speechSynthesis.speak(u)}
+async function ask(text){
+const m=text.match(/^remember (that )?(.*)/i);if(m){facts.push(m[2]);save();return say("Noted, sir.")}
+if(/forget everything/i.test(text)){facts=[];hist=[];save();return say("Memory cleared, sir.")}
+$("t").textContent="Thinking...";hist.push({role:"user",content:text});
+try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist,facts})});
+const j=await r.json();hist.push({role:"assistant",content:j.text});save();say(j.text)}catch(e){say("Sorry sir, I could not connect.")}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("b").onclick=()=>{if(!SR)return say("Please use Chrome.");
+const r=new SR();r.lang="hi-IN";r.onstart=()=>{$("r").classList.add("on");$("t").textContent="Listening..."};
+r.onend=()=>$("r").classList.remove("on");r.onresult=e=>ask(e.results[0][0].transcript);
+r.onerror=e=>$("t").textContent="Mic error: "+e.error;r.start()};
+</script></body></html>
